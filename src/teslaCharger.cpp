@@ -58,7 +58,8 @@ void teslaCharger::DecodeCAN(int id, uint32_t data[2])
 
       // Charger_Fault (bit 12) | DCDC_Fault (bit 13) -> byte[1] bits 4-5. PCS_Other_Alert (bit 14 / byte[1] bit 6) ignored for now.
       bool chargerFault = (bytes[1] & 0x30) != 0;
-      Param::SetInt(Param::errlights, chargerFault ? 4 : 0); // Set EPC warn light in dashboard
+      if (Param::GetInt(Param::opmode) == MOD_CHARGE) // The DU also sends 0x108 while driving
+         Param::SetInt(Param::errlights, chargerFault ? 4 : 0); // Set EPC warn light in dashboard
 
       charger_max_power = bytes[2] * 100.0f; // 0.1 kW to Watt
 
