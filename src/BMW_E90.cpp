@@ -324,7 +324,18 @@ void BMW_E90::SendAbsDscMessages(bool Brake_In)
     uint16_t RPM_A = 0;
     if (Ready())
     {
-        RPM_A = MAX(TARGET_IDLE_RPM, Param::GetInt(Param::speed)) * 4;
+        //RPM_A = MAX(TARGET_IDLE_RPM, Param::GetInt(Param::speed)) * 4;
+
+        // Tach as power meter: 2000rpm = 0kW, 6000rpm = PwrMotMax, 1000rpm = PwrRegenMax, overshoot shown down to 500rpm and up to 7000rpm
+        float power_kW = Param::GetFloat(Param::power);  // negative=discharge, positive=regen
+        float pwrMotMax = Param::GetFloat(Param::PwrMotMax);
+        float pwrRegenMax = Param::GetFloat(Param::PwrRegenMax);
+        float tachRpm = 2000.0f;
+        if (power_kW < 0.0f && pwrMotMax > 0.0f)
+            tachRpm = 2000.0f + (-power_kW / pwrMotMax) * 4000.0f;
+        else if (power_kW > 0.0f && pwrRegenMax > 0.0f)
+            tachRpm = 2000.0f - (power_kW / pwrRegenMax) * 1000.0f;
+        RPM_A = (uint16_t)(constrain(tachRpm, 500.0f, 7000.0f) * 4.0f);
         bytes[1] = 0x50 | AA1;  //Counter for 0xAA Byte 0
         bytes[2] = 0x07;
         bytes[6] = 0x94;
