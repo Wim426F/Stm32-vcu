@@ -471,17 +471,12 @@ void BMW_E90::Engine_Data()
         if (cumulative_uL >= 65536.0f) {
             cumulative_uL -= 65536.0f;
         }
-        uint16_t injected_value = (uint16_t)cumulative_uL;  // Cast to 16-bit (0-65535)
+    }
 
-        bytes[4] = injected_value & 0xFF;         // Low byte
-        bytes[5] = (injected_value >> 8) & 0xFF;  // High byte
-    }
-    else
-    {
-        bytes[4] = 0x00;
-        bytes[5] = 0x00;
-        cumulative_uL = 0.0f;  // Reset on stop
-    }
+    // KOMBI integrates the delta between frames; a drop to 0 reads as a 16-bit wrap and books up to 65 mL of fake fuel per stop
+    uint16_t injected_value = (uint16_t)cumulative_uL;  // Cast to 16-bit (0-65535)
+    bytes[4] = injected_value & 0xFF;         // Low byte
+    bytes[5] = (injected_value >> 8) & 0xFF;  // High byte
 
     bytes[0] = coolant_raw;  // Coolant temp (raw)
     bytes[1] = oil_raw;      // Oil temp (raw)
