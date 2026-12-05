@@ -117,11 +117,22 @@ void DilithiumMCU::DecodeCAN(int id, uint8_t *data)
 
 void DilithiumMCU::Task100Ms()
 {
-   // Send PDO2 MOSI request (0x313)
+   // A DC charge session is active when the port is proximate and the i3LIM
+   // reports a 5% pilot: the CCS station is in control of the port.
+   bool dcSession = Param::GetInt(Param::PlugDet) &&
+                    (Param::GetInt(Param::PilotTyp) == 4 || Param::GetInt(Param::PilotTyp) == 5);
+
+   // Send PDO2 MOSI request (0x313) and ZEV CCS CCS_COMMAND (0x357)
    if (Param::GetInt(Param::T15Stat) || Param::GetInt(Param::PlugDet)) // only request data if BMS is on.
    {
       uint8_t request[8] = {0x00, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x00};
       can->Send(0x313, request, 8);
+
+      // Disable the GFM insulation measurement (ISODis, byte 0) while a DC
+      // charge session is running. The CCS station measures insulation with
+      // its own monitor and the GFM test resistance would disturb it.
+      uint8_t ccsCmd[8] = {(uint8_t)(dcSession ? 1 : 0), 0, 0, 0, 0, 0, 0, 0};
+      can->Send(0x357, ccsCmd, 8);
    }
 
    // Update timeout
@@ -178,7 +189,7 @@ void DilithiumMCU::Task100Ms()
       Param::SetFloat(Param::BMS_IsoMeas, BMS_Isolation); // isolation in Ohm/v
       Param::SetFloat(Param::BMS_Isolation, (BMS_Isolation*battVoltage)); // total isolation in Ohm
 
-      if (BMS_Isolation < Param::GetFloat(Param::BMS_IsoLimit))
+      if (!dcSession && BMS_Isolation < Param::GetFloat(Param::BMS_IsoLimit))
       {
          ErrorMessage::Post(ERR_ISOLATION);
       }
