@@ -81,7 +81,12 @@ void DilithiumMCU::DecodeCAN(int id, uint8_t *data)
          }  
          case 0x02: // Pack Summary
             battVoltage = ((data[2] | (data[3] << 8)) * 0.1f); // PackVoltage
-            battCurrent = ((int16_t)(data[5] << 8) | data[4]) * 0.1f; // PackCurrent
+            // Dual-range hall sensor correction. idc is positive for charge.
+            // The 0-75A channel reads 0.45A low; above 75A discharge the high
+            // range adds 6.5A extra discharge on top of that.
+            battCurrent = ((int16_t)(data[5] << 8) | data[4]) * 0.1f;
+            battCurrent += 0.45f;
+            if (battCurrent < -75.0f) battCurrent += 6.5f;
             break;
          case 0x03: // Cell Voltage Summary
             minCellV = ((data[2] | (data[3] << 8)) / 10.0f); // CVLow
