@@ -454,7 +454,8 @@ void BMW_E90::Engine_Data()
 
     uint8_t EngRun = 0x00;
 
-    static float cumulative_uL = 0.0f;  // Cumulative fuel (microliters)
+    static float cumulative_uL = 0.0f;   // Cumulative fuel (microliters)
+    static float regenCredit_uL = 0.0f;  // Regen credit buffer (microliters)
 
     if (Param::GetInt(Param::opmode) == MOD_RUN)
     {
@@ -469,14 +470,16 @@ void BMW_E90::Engine_Data()
 
         const float interval_s = 0.1f;
         float interval_hours = interval_s / 3600.0f;
-        float delta_kWh = 0.0f;
-        if (power_kW < 0.0f) {  // Only add consumption during discharge
-            delta_kWh = -power_kW * interval_hours;  // Make positive delta
+        float delta_uL = 0.0f;
+        if (power_kW < 0.0f) {  // Discharge: consumption drains the regen credit first
+            float consumption_uL = (-power_kW * interval_hours / f_kWh_per_L) * 1000000.0f;
+            float covered = (regenCredit_uL < consumption_uL) ? regenCredit_uL : consumption_uL;
+            regenCredit_uL -= covered;
+            delta_uL = consumption_uL - covered;  // remainder drains cumulative
+        } else if (power_kW > 0.0f) {  // Regen: credit accumulates
+            float regen_uL = (power_kW * interval_hours / f_kWh_per_L) * 1000000.0f;
+            regenCredit_uL += regen_uL;
         }
-        // Regen (power_kW > 0): delta_kWh remains 0
-
-        float delta_L = delta_kWh / f_kWh_per_L;
-        float delta_uL = delta_L * 1000000.0f;
 
         cumulative_uL += delta_uL;
         if (cumulative_uL >= 65536.0f) {

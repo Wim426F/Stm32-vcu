@@ -202,14 +202,14 @@ The table maps the rest voltage of the weakest cell group to `f` for the LG INR2
 |---|---|---|---|
 | `SOC` | 2015 | % | 0 at `BMS_VminLimit`, 100 at `BMS_VmaxLimit` |
 | `AMPh` | 2014 | Ah | Charge above `BMS_VminLimit` |
-| `KWh` | 2013 | kWh | `AMPh` at 270 V nominal |
+| `KWh` | 2013 | kWh | `AMPh` at the live pack voltage (`udc2`) |
 | `BMS_KmRem` | 2124 | km | `KWh` divided by `BMS_WhPerKm`, limited to 0 to 999 |
 | `BMS_CapUsable` | 2126 | Ah | Window span times `BMS_CapActual` |
-| `BMS_KwhUsable` | 2129 | kWh | `BMS_CapUsable` at 270 V nominal |
-| `BMS_KwhActual` | 2130 | kWh | `BMS_CapActual` at 270 V nominal |
+| `BMS_KwhUsable` | 2129 | kWh | `BMS_CapUsable` at the live pack voltage (`udc2`) |
+| `BMS_KwhActual` | 2130 | kWh | `BMS_CapActual` at the live pack voltage (`udc2`) |
 | `BMS_OcvCell` | 2123 | mV | Weakest cell group with IR compensation, display only |
 
-The nominal pack voltage is 3.7 V times 73 cells. The live pack voltage is not used. The code publishes `BMS_CapUsable`, `BMS_KwhUsable` and `BMS_KwhActual` also when `f` is unknown.
+The live pack voltage (`udc2`) scales Ah to kWh. The nominal 3.7 V times 73 cells is no longer used. The code publishes `BMS_CapUsable`, `BMS_KwhUsable` and `BMS_KwhActual` also when `f` is unknown.
 
 `Init()` publishes the values from the record. When `BMS_Vmin` is invalid, the code publishes the values from the last `f`. `SOC` never drops to 0 because of missing BMS data.
 

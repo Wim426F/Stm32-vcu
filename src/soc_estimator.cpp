@@ -36,7 +36,6 @@ namespace SocEstimator
 {
 
 static const float CELLS = 73.0f;            // series cells
-static const float V_NOM = 3.7f * CELLS;     // Ah -> Wh
 static const float TICK_S = 0.1f;
 static const float REST_I = 6.0f;            // |idc| below this is rest
 static const uint16_t REST_TICKS = 150;      // 15 s
@@ -209,7 +208,7 @@ static void Publish()
    if (fH - fL > SPAN_MIN) { winLow = fL; winSpan = fH - fL; }
 
    float cap = Param::GetFloat(Param::BMS_CapActual);
-   float kwhScale = V_NOM / 1000.0f;   // nominal pack V, not live udc
+   float kwhScale = Param::GetFloat(Param::udc2) / 1000.0f;   // live pack V, not nominal
    float ahUsable = winSpan * cap;
    Param::SetFloat(Param::BMS_CapUsable, ahUsable);
    Param::SetFloat(Param::BMS_KwhUsable, ahUsable * kwhScale);
