@@ -180,20 +180,26 @@ void PollPersist()
    Commit();
 }
 
-/* Capacity = Ah discharged / Δf between two settled starts (30 min in OFF).
- * Only on discharge (counted > 0, f dropped). Sample must span CAP_MIN_DF
- * and land within CAP_TOL of the current estimate, then EWMA in. */
+/* Capacity = Ah discharged / Δf across settled starts. A commute moves f by about
+ * 0.07 and a sample needs 0.25, so the pair stays open across drives until the
+ * drop reaches CAP_MIN_DF. A rise in f (a charge) starts a new pair. The VCU
+ * stays powered between drives, so RAM is fine; a restart starts a new pair. */
 static void LearnCapacity(float fNow, float cap)
 {
-   if (prevValid && (prevF - fNow) >= CAP_MIN_DF && counted > 0.0f)
+   if (prevValid && counted > 0.0f && (prevF - fNow) >= CAP_MIN_DF)
    {
       float capNew = counted / (prevF - fNow);
       if (capNew > cap * (1.0f - CAP_TOL) && capNew < cap * (1.0f + CAP_TOL))
          Param::SetFloat(Param::BMS_CapActual, cap + CAP_ALPHA * (capNew - cap));
+      prevF = fNow;
+      counted = 0.0f;
    }
-   prevF = fNow;       // this rest's OCV becomes the next pair's start
-   prevValid = true;
-   counted = 0.0f;
+   else if (!prevValid || fNow > prevF)
+   {
+      prevF = fNow;
+      counted = 0.0f;
+      prevValid = true;
+   }
 }
 
 /* SOC, remaining Ah/kWh/km, usable and actual capacity. */
