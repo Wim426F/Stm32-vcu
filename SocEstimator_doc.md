@@ -20,7 +20,7 @@ One cell group on this pack holds less charge at the bottom of the curve. The pa
 - At the start of RUN or CHARGE after 30 min of settle time, the start correction sets `f` to the table value.
 - After a shorter stop or a 15 s rest, the rest correction moves `f` toward the table value.
 - `BMS_VminLimit` and `BMS_VmaxLimit` set the displayed window. They do not change `f` or the learned capacity.
-- The code learns `BMS_CapActual` from discharge between two start corrections and `BMS_WhPerKm` from driving.
+- The code learns `BMS_CapActual` from discharge across start corrections and `BMS_WhPerKm` from driving.
 - `f`, `BMS_CapActual` and `BMS_WhPerKm` stay in flash across power cycles.
 
 ## Data flow
@@ -87,7 +87,7 @@ The contactors are open in OFF, so `idc` in OFF is sensor offset. The code does 
 
 ## Start correction
 
-At the start of RUN or CHARGE, the code reads the settle time. If the settle time is 30 min or more, the code sets `f` to the table value at `BMS_Vmin`. The code then takes a capacity sample.
+At the start of RUN or CHARGE, the code reads the settle time. If the settle time is 30 min or more, the code sets `f` to the table value at `BMS_Vmin`. The code then updates the capacity sample pair.
 
 The settle time is the time the pack rests. These conditions add one tick to the settle time:
 
@@ -134,7 +134,7 @@ The code maps `BMS_VminLimit` and `BMS_VmaxLimit` through the OCV table at each 
 
 ## Capacity learning
 
-A capacity sample is the Ah discharged between two consecutive start corrections, divided by the drop in `f`. Every start correction starts a new sample. The sample pair is in RAM, so a restart starts a new pair.
+A capacity sample is the Ah discharged between two start corrections that bracket a drop of 0.25 in `f`, divided by that drop. The pair stays open across drives. A commute moves `f` by about 0.07, so learning takes several drives. A rise in `f`, from a charge, starts a new pair. The sample pair is in RAM, so a restart starts a new pair.
 
 A rest correction takes no sample. After a short rest, `BMS_Vmin` reads low, and the full error goes into the drop in `f`.
 
@@ -143,7 +143,7 @@ A rest correction takes no sample. After a short rest, `BMS_Vmin` reads low, and
 | Minimum drop in `f` | 0.25 |
 | Tolerance to present value | 30 % |
 | EWMA gain | 0.10 |
-| Default | 215 Ah |
+| Default | 216 Ah |
 
 `BMS_CapActual` is the capacity between 2800 mV and 4200 mV. Pack ageing lowers this value.
 
@@ -168,33 +168,33 @@ The filter state is a float in RAM, because the parameter holds steps of 1/32. I
 
 ## OCV table
 
-The table maps the rest voltage of the weakest cell group to `f` for the LG INR21700-M50. `f` is the Ah value divided by 215. `TableF()` interpolates linearly and limits the result to 0 to 1. The table has no temperature axis.
+The table maps the rest voltage of the weakest cell group to `f` for the LG INR21700-M50. The table stores fractions of full charge, so it is pack-size independent and `BMS_CapActual` can learn the pack. `TableF()` interpolates linearly and limits the result to 0 to 1. The table has no temperature axis.
 
-| mV | Ah | Source |
+| mV | f | Source |
 |---|---|---|
-| 2800 | 0.0 | Rest data from drive logs |
-| 2956 | 1.6 | Rest data from drive logs |
-| 3038 | 2.6 | Rest data from drive logs |
-| 3118 | 3.6 | Rest data from drive logs |
-| 3134 | 4.6 | Rest data from drive logs |
-| 3167 | 5.6 | Rest data from drive logs |
-| 3228 | 6.6 | Rest data from drive logs |
-| 3255 | 7.6 | Rest data from drive logs |
-| 3281 | 9.6 | Rest data from drive logs |
-| 3335 | 10.6 | Rest data from drive logs |
-| 3360 | 11.6 | Rest data from drive logs |
-| 3368 | 12.1 | Rest data from drive logs |
-| 3509 | 36.3 | Rest data from drive logs |
-| 3542 | 45.6 | Rest data from drive logs |
-| 3572 | 57.0 | Rest data from drive logs |
-| 3593 | 65.7 | Rest data from drive logs |
-| 3658 | 85.1 | Rest data from drive logs |
-| 3798 | 118.8 | Rest voltage from drive logs, Ah from the slopes next to the gaps |
-| 3877 | 134.7 | Rest voltage from drive logs, Ah from the slopes next to the gaps |
-| 3937 | 152.3 | Rest voltage from drive logs, Ah from the slopes next to the gaps |
-| 4042 | 189.7 | Rest voltage from drive logs, Ah from the slopes next to the gaps |
-| 4075 | 204.8 | Rest voltage from drive logs, Ah from the slopes next to the gaps |
-| 4200 | 215.0 | Sets `f` to 1.0 |
+| 2800 | 0.0000 | Rest voltage from drive logs and counted Ah |
+| 2956 | 0.0075 | Rest voltage from drive logs and counted Ah |
+| 3038 | 0.0121 | Rest voltage from drive logs and counted Ah |
+| 3118 | 0.0169 | Rest voltage from drive logs and counted Ah |
+| 3134 | 0.0215 | Rest voltage from drive logs and counted Ah |
+| 3167 | 0.0262 | Rest voltage from drive logs and counted Ah |
+| 3228 | 0.0309 | Rest voltage from drive logs and counted Ah |
+| 3255 | 0.0356 | Rest voltage from drive logs and counted Ah |
+| 3281 | 0.0449 | Rest voltage from drive logs and counted Ah |
+| 3335 | 0.0496 | Rest voltage from drive logs and counted Ah |
+| 3360 | 0.0543 | Rest voltage from drive logs and counted Ah |
+| 3368 | 0.0566 | Rest voltage from drive logs and counted Ah |
+| 3428 | 0.1188 | Rest voltage from drive logs and counted Ah |
+| 3509 | 0.1698 | Rest voltage from drive logs and counted Ah |
+| 3528 | 0.1955 | Rest voltage from drive logs and counted Ah |
+| 3640 | 0.3940 | Rest voltage from drive logs and counted Ah |
+| 3719 | 0.4981 | Rest voltage from drive logs and counted Ah |
+| 3831 | 0.5844 | Rest voltage from drive logs and counted Ah |
+| 3902 | 0.6625 | Rest voltage from drive logs and counted Ah |
+| 3957 | 0.7410 | Rest voltage from drive logs and counted Ah |
+| 4042 | 0.8185 | Rest voltage from drive logs and counted Ah |
+| 4092 | 0.9020 | Rest voltage from drive logs and counted Ah |
+| 4200 | 1.0000 | Not measured, 9.8 % from the published LG M50 curve |
 
 ## Published values
 
@@ -219,7 +219,7 @@ The live pack voltage (`udc2`) scales Ah to kWh. The nominal 3.7 V times 73 cell
 |---|---|---|---|---|
 | `BMS_VminLimit` | param, V | 92 | 3.0 | Lower end of the displayed window |
 | `BMS_VmaxLimit` | param, V | 93 | 4.2 | Upper end of the displayed window |
-| `BMS_CapActual` | param, Ah | 160 | 215 | Learned capacity |
+| `BMS_CapActual` | param, Ah | 160 | 216 | Learned capacity |
 | `BMS_WhPerKm` | param, Wh/km | 161 | 130 | Learned net consumption |
 
 ## Record
@@ -259,4 +259,4 @@ A write erases the page. Interrupts stay disabled during the erase and the write
 | Command | Action |
 |---|---|
 | `socdump` | Prints the record |
-| `socreset` | Sets `BMS_CapActual` to 215 and `BMS_WhPerKm` to 130, clears `f`, writes the record |
+| `socreset` | Sets `BMS_CapActual` to 216 and `BMS_WhPerKm` to 130, clears `f`, writes the record |
