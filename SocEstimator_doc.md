@@ -201,6 +201,7 @@ The table maps the rest voltage of the weakest cell group to `f` for the LG INR2
 | Value | ID | Unit | Meaning |
 |---|---|---|---|
 | `SOC` | 2015 | % | 0 at `BMS_VminLimit`, 100 at `BMS_VmaxLimit` |
+| `SOH` | 2137 | % | `BMS_CapActual` as % of 216 Ah, limited to 100 |
 | `AMPh` | 2014 | Ah | Charge above `BMS_VminLimit` |
 | `KWh` | 2013 | kWh | `AMPh` at the live pack voltage (`udc2`) |
 | `BMS_KmRem` | 2124 | km | `KWh` divided by `BMS_WhPerKm`, limited to 0 to 999 |

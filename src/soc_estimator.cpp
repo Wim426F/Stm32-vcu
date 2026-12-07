@@ -211,6 +211,7 @@ static void Publish()
    if (fH - fL > SPAN_MIN) { winLow = fL; winSpan = fH - fL; }
 
    float cap = Param::GetFloat(Param::BMS_CapActual);
+   Param::SetFloat(Param::SOH, MIN(100.0f * cap / CAP_DEF, 100.0f));  // learned Ah vs new-pack Ah
    float kwhScale = Param::GetFloat(Param::udc2) / 1000.0f;   // live pack V, not nominal
    float ahUsable = winSpan * cap;
    Param::SetFloat(Param::BMS_CapUsable, ahUsable);

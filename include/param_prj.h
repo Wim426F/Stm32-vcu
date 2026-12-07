@@ -180,6 +180,7 @@
     VALUE_ENTRY(KWh,           "kWh",               2013 ) \
     VALUE_ENTRY(AMPh,          "Ah",                2014 ) \
     VALUE_ENTRY(SOC,           "%",                 2015 ) \
+    VALUE_ENTRY(SOH,           "%",                 2137 ) \
     VALUE_ENTRY(BMS_Vmin,      "mV",                2084 ) \
     VALUE_ENTRY(BMS_Vmax,      "mV",                2085 ) \
     VALUE_ENTRY(BMS_Vdelta,    "mV",                2009 ) \
@@ -274,7 +275,7 @@
     VALUE_ENTRY(VehLockSt,     ONOFF,               2100 ) \
     VALUE_ENTRY(DriverDoorSt,  DMODES,              2112 ) \
 
-//Next value Id: 2137
+//Next value Id: 2138
 
 //////////
 
