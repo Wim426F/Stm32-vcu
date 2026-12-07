@@ -108,7 +108,7 @@
     PARAM_ENTRY(CAT_BMS,       BMS_TderateSpan,"K",    1,       30,     5,      162 ) \
     PARAM_ENTRY(CAT_BMS,       BMS_IsoLimit,  "Ohm/V", 0,       100000, 500,    139 ) \
     PARAM_ENTRY(CAT_BMS,       BMS_PwrHot,    "kW",    0,       100,    15,     157 ) \
-    PARAM_ENTRY(CAT_BMS,       BMS_CapActual, "Ah",    50,      500,    215,    160 ) \
+    PARAM_ENTRY(CAT_BMS,       BMS_CapActual, "Ah",    50,      500,    216,    160 ) \
     PARAM_ENTRY(CAT_BMS,       BMS_WhPerKm,   "Wh/km", 50,      500,    130,    161 ) \
     PARAM_ENTRY(CAT_HEATER,    Heater,      HTTYPE,    0,       4,      0,      57 ) \
     PARAM_ENTRY(CAT_HEATER,    Control,     HTCTRL,    0,       2,      0,      58 ) \
