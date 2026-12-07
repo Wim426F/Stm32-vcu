@@ -45,7 +45,7 @@ static const float CAP_MIN_DF = 0.25f;       // need this much Δf to size the p
 static const float CAP_TOL = 0.30f;          // reject sample >30% off current cap
 static const float CAP_MIN = 50.0f;          // flash / learn sanity, matches PARAM
 static const float CAP_MAX = 500.0f;
-static const float CAP_DEF = 215.0f;         // BMS_CapActual default, Ah at 4200 mV in the table
+static const float CAP_DEF = 216.0f;         // Ah, new pack (77 kWh / 357 V); BMS_CapActual default, learning moves it
 static const float WHKM_KM = 20.0f;          // trailing filter length
 static const float WHKM_VMIN = 5.0f;         // skip idle
 static const float WHKM_MIN = 50.0f;         // flash / learn sanity, matches PARAM
@@ -55,23 +55,20 @@ static const float SPAN_MIN = 0.05f;         // reject a degenerate usable windo
 static const uint16_t SETTLE_TICKS = 18000;  // 30 min of settle time: vmin is a settled OCV
 static const float SETTLE_I = 2.0f;          // |idc| below this is rest: no counting, settle time runs. Above the sensor offset
 
-/* LG INR21700-M50. Ah column / CAP_DEF so f is pack-size independent.
-   Ah of 3798 to 4075 mV placed from the slopes on each side of the two gaps. */
+/* Shape of the rest-voltage curve of the weakest cell group: fraction of full
+ * charge at each voltage. Size-independent, so BMS_CapActual can learn the pack.
+ * From settled starts and counted Ah, drives 0-10; above 4092 mV not measured,
+ * 9.8 % from the published LG M50 curve. */
 static const int N_OCV = 23;
 static const uint16_t OCV_MV[N_OCV] = {
    2800, 2956, 3038, 3118, 3134, 3167, 3228, 3255, 3281, 3335, 3360, 3368,
-   3509, 3542, 3572, 3593, 3658,                       // measured
-   3798, 3877, 3937,                                   // measured, 15.92 Ah and 17.57 Ah apart
-   4042, 4075,                                         // measured, 15.07 Ah apart
-   4200                                                // estimated
+   3428, 3509, 3528, 3640, 3719,
+   3831, 3902, 3957, 4042, 4092, 4200
 };
 static const float OCV_F[N_OCV] = {
-   0,         1.6f/CAP_DEF,  2.6f/CAP_DEF,  3.6f/CAP_DEF,  4.6f/CAP_DEF,  5.6f/CAP_DEF,
-   6.6f/CAP_DEF, 7.6f/CAP_DEF,  9.6f/CAP_DEF,  10.6f/CAP_DEF, 11.6f/CAP_DEF, 12.1f/CAP_DEF,
-   36.3f/CAP_DEF, 45.6f/CAP_DEF, 57.0f/CAP_DEF, 65.7f/CAP_DEF, 85.1f/CAP_DEF,
-   118.8f/CAP_DEF, 134.7f/CAP_DEF, 152.3f/CAP_DEF,
-   189.7f/CAP_DEF, 204.8f/CAP_DEF,
-   1.0f
+   0.0000f, 0.0075f, 0.0121f, 0.0169f, 0.0215f, 0.0262f, 0.0309f, 0.0356f, 0.0449f, 0.0496f, 0.0543f, 0.0566f,
+   0.1188f, 0.1698f, 0.1955f, 0.3940f, 0.4981f,
+   0.5844f, 0.6625f, 0.7410f, 0.8185f, 0.9020f, 1.0000f
 };
 
 /* Weakest-cell rest mV -> f. Clamps outside 2.8–4.2 V.
