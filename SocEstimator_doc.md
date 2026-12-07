@@ -75,7 +75,7 @@ Each tick adds the charge of that tick, divided by `BMS_CapActual`, to `f`:
 f = f + idc * 0.1 / 3600 / BMS_CapActual
 ```
 
-`idc` is positive during charge, so discharge lowers `f`. The code also sums the Ah discharged since the last start correction, for capacity learning.
+`idc` is positive during charge, so discharge lowers `f`. The code also sums the Ah discharged while the capacity sample pair is open, for capacity learning.
 
 The contactors are open in OFF, so `idc` in OFF is sensor offset. The code does not count in OFF. Below the settle current, `idc` is mostly sensor offset, so the code does not count. The next start correction removes the error of the skipped current.
 
